@@ -67,37 +67,37 @@ query 选择和跨尺度特征融合，同时保留完整的 dense memory 与标
 
 ```text
 Code/
-├── README.md                         英文文档
-├── README.zh-CN.md                   中文文档
-├── LICENSE                           AGPL-3.0 许可证
-├── requirements.txt                  Python 依赖
-├── run_focus.py                      SeaDroneSee 端到端训练入口
-├── run_focus_tinywod.py              TinyWOD 端到端训练入口
-├── run_experiment.py                 训练 / 评估 / 基准测试 / 对比实验引擎
-├── train_owrt.py                     OWRT-DETR 基线训练入口
-├── benchmark_owrt.py                 延迟与内存基准测试入口
-├── test_sds.py                       SeaDroneSee 验证集评估与测试集推理
-├── prepare_sds_data.py               SeaDroneSee COCO -> YOLO 数据集构建
-├── prepare_tinywod_data.py           TinyWOD YOLO 数据集视图构建
-├── prepare_conf_prior.py             背景过滤 txt -> 软先验掩码
-├── audit_focus_prior.py              数据完整性与先验覆盖率审计
-├── incremental_train_new_dataset.py  在 VOC 格式新数据集上的增量微调
-├── sds_data_exp.yaml                 SeaDroneSee 配置（原始先验）
-├── sds_data_exp_recal.yaml           SeaDroneSee 配置（重标定先验）
-├── dataset_baseline.yaml             TinyWOD 配置（无先验掩码）
-├── dataset_exp.yaml                  TinyWOD 配置（原始先验）
-├── dataset_exp_recal.yaml            TinyWOD 配置（重标定先验）
-├── ultralytics/                      修改后的 Ultralytics 源码
+├── README.md
+├── README.zh-CN.md
+├── LICENSE
+├── requirements.txt
+├── run_focus.py
+├── run_focus_tinywod.py
+├── run_experiment.py
+├── train_owrt.py
+├── benchmark_owrt.py
+├── test_sds.py
+├── prepare_sds_data.py
+├── prepare_tinywod_data.py
+├── prepare_conf_prior.py
+├── audit_focus_prior.py
+├── incremental_train_new_dataset.py
+├── sds_data_exp.yaml
+├── sds_data_exp_recal.yaml
+├── dataset_baseline.yaml
+├── dataset_exp.yaml
+├── dataset_exp_recal.yaml
+├── ultralytics/
 │   └── cfg/models/OWRT/
-│       ├── Focus_A.yaml              本文模型配置
-│       ├── Focus_A_original.yaml     早期 Focus-A 配置
-│       ├── Focus_A_capacity.yaml     投影方式消融配置
-│       ├── Focus_A_baseline.yaml     不使用先验掩码的基线配置
-│       ├── Focus_B.yaml              Focus-B 配置
-│       ├── OWRT.yaml                 OWRT 基线网络
-│       └── OWRT_reference.yaml       OWRT 参考配置
-├── video.gif                         GIF
-└── video/                            MP4 片段
+│       ├── Focus_A.yaml
+│       ├── Focus_A_original.yaml
+│       ├── Focus_A_capacity.yaml
+│       ├── Focus_A_baseline.yaml
+│       ├── Focus_B.yaml
+│       ├── OWRT.yaml
+│       └── OWRT_reference.yaml
+├── video.gif
+└── video/
 ```
 
 运行时生成、不纳入版本控制的目录：

@@ -76,37 +76,37 @@ training, evaluation and benchmark scripts in your environment.
 
 ```text
 Code/
-├── README.md                         English documentation
-├── README.zh-CN.md                   Chinese documentation
-├── LICENSE                           AGPL-3.0 license
-├── requirements.txt                  Python dependencies
-├── run_focus.py                      End-to-end SeaDroneSee training entry point
-├── run_focus_tinywod.py              End-to-end TinyWOD training entry point
-├── run_experiment.py                 Train / evaluate / benchmark / compare engine
-├── train_owrt.py                     OWRT-DETR baseline training wrapper
-├── benchmark_owrt.py                 Latency and memory benchmark wrapper
-├── test_sds.py                       SeaDroneSee validation and test-set inference
-├── prepare_sds_data.py               SeaDroneSee COCO -> YOLO dataset builder
-├── prepare_tinywod_data.py           TinyWOD YOLO dataset view builder
-├── prepare_conf_prior.py             Background-filter txt -> soft prior masks
-├── audit_focus_prior.py              Dataset integrity and prior coverage audit
-├── incremental_train_new_dataset.py  Incremental fine-tuning on a VOC-format dataset
-├── sds_data_exp.yaml                 SeaDroneSee config (raw priors)
-├── sds_data_exp_recal.yaml           SeaDroneSee config (recalibrated priors)
-├── dataset_baseline.yaml             TinyWOD config (no prior masks)
-├── dataset_exp.yaml                  TinyWOD config (raw priors)
-├── dataset_exp_recal.yaml            TinyWOD config (recalibrated priors)
-├── ultralytics/                      Modified Ultralytics source tree
+├── README.md
+├── README.zh-CN.md
+├── LICENSE
+├── requirements.txt
+├── run_focus.py
+├── run_focus_tinywod.py
+├── run_experiment.py
+├── train_owrt.py
+├── benchmark_owrt.py
+├── test_sds.py
+├── prepare_sds_data.py
+├── prepare_tinywod_data.py
+├── prepare_conf_prior.py
+├── audit_focus_prior.py
+├── incremental_train_new_dataset.py
+├── sds_data_exp.yaml
+├── sds_data_exp_recal.yaml
+├── dataset_baseline.yaml
+├── dataset_exp.yaml
+├── dataset_exp_recal.yaml
+├── ultralytics/
 │   └── cfg/models/OWRT/
-│       ├── Focus_A.yaml              Proposed model configuration
-│       ├── Focus_A_original.yaml     Earlier Focus-A configuration
-│       ├── Focus_A_capacity.yaml     Projection ablation configuration
-│       ├── Focus_A_baseline.yaml     Baseline without prior masks
-│       ├── Focus_B.yaml              Focus-B configuration
-│       ├── OWRT.yaml                 OWRT baseline network
-│       └── OWRT_reference.yaml       OWRT reference configuration
-├── video.gif                         GIF
-└── video/                            MP4 clips
+│       ├── Focus_A.yaml
+│       ├── Focus_A_original.yaml
+│       ├── Focus_A_capacity.yaml
+│       ├── Focus_A_baseline.yaml
+│       ├── Focus_B.yaml
+│       ├── OWRT.yaml
+│       └── OWRT_reference.yaml
+├── video.gif
+└── video/
 ```
 
 Generated directories (not committed):
