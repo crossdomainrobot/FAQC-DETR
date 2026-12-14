@@ -105,9 +105,8 @@ Code/
 │       ├── Focus_B.yaml              Focus-B configuration
 │       ├── OWRT.yaml                 OWRT baseline network
 │       └── OWRT_reference.yaml       OWRT reference configuration
-├── video.gif                         Animated preview of the demonstration video
-└── video/                            Demonstration video, split into 15 clips
-    └── clip_01.mp4 … clip_15.mp4     Play the clips in order for the full video
+├── video.gif                         GIF
+└── video/                            MP4 clips
 ```
 
 Generated directories (not committed):

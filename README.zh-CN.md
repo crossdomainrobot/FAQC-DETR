@@ -96,9 +96,8 @@ Code/
 │       ├── Focus_B.yaml              Focus-B 配置
 │       ├── OWRT.yaml                 OWRT 基线网络
 │       └── OWRT_reference.yaml       OWRT 参考配置
-├── video.gif                         演示视频动态预览
-└── video/                            拆分后的演示视频，共 15 个片段
-    └── clip_01.mp4 … clip_15.mp4     按序号依次播放即为完整视频
+├── video.gif                         GIF
+└── video/                            MP4 片段
 ```
 
 运行时生成、不纳入版本控制的目录：
