@@ -23,6 +23,7 @@ training objective are preserved. Experiments are provided for two benchmarks:
 - [Overview](#overview)
 - [Key Features](#key-features)
 - [Repository Structure](#repository-structure)
+- [Demo Video](#demo-video)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Dataset Preparation](#dataset-preparation)
@@ -104,7 +105,9 @@ Code/
 │       ├── Focus_B.yaml              Focus-B configuration
 │       ├── OWRT.yaml                 OWRT baseline network
 │       └── OWRT_reference.yaml       OWRT reference configuration
-└── video.mp4                         Demonstration video (optional)
+├── video.gif                         Animated preview of the demonstration video
+└── video/                            Demonstration video, split into 15 clips
+    └── clip_01.mp4 … clip_15.mp4     Play the clips in order for the full video
 ```
 
 Generated directories (not committed):
@@ -112,6 +115,15 @@ Generated directories (not committed):
 - `datasets/` — prepared images, labels and prior masks.
 - `runs/` — training logs, checkpoints, validation metrics and timing reports.
 - `data/` — default location for external input datasets.
+
+## Demo Video
+
+The complete demonstration video (`video.mp4`) is too large to upload as a single
+file, so it has been split into 15 sequential clips in [`video/`](video/). Play
+`clip_01.mp4` → `clip_15.mp4` in order to watch the full demo. The GIF below is an
+animated preview and plays directly on GitHub:
+
+![Demonstration video preview](video.gif)
 
 ## Requirements
 
