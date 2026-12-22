@@ -1,4 +1,4 @@
-# Foreground-Prior-Guided RT-DETR
+# FAQC-DETR: Foreground Prior-Guided Asymmetric Query Competition
 
 **English** | [简体中文](README.zh-CN.md)
 
@@ -8,8 +8,7 @@ A research codebase for small-object detection in UAV aerial imagery, built on t
 The detector takes the original RGB image together with an optional soft foreground-prior
 mask produced by an upstream background-filtering module. The prior guides query selection
 and multi-scale feature fusion while the full dense memory and the standard RT-DETR
-training objective are preserved. Experiments are provided for two benchmarks:
-**SeaDroneSee** and **TinyWOD**.
+training objective are preserved.
 
 > **Attribution.** This repository is a modified version of
 > [OWRT-DETR](https://github.com/mshauima/OWRT-DETR). The original OWRT-DETR network,
@@ -23,7 +22,6 @@ training objective are preserved. Experiments are provided for two benchmarks:
 - [Overview](#overview)
 - [Key Features](#key-features)
 - [Repository Structure](#repository-structure)
-- [Demo Video](#demo-video)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Dataset Preparation](#dataset-preparation)
@@ -60,8 +58,8 @@ training, evaluation and benchmark scripts in your environment.
 
 ## Key Features
 
-- **Two data pipelines**: SeaDroneSee (COCO annotations, 5 classes) and TinyWOD
-  (YOLO annotations, 1 class: `target`).
+- **Two data pipelines**: SeaDroneSee (COCO annotations, 5 classes) and Airbus Ship
+  (official RLE annotations, 1 class).
 - **Soft foreground priors**: generation from background-filter text outputs, optional
   recalibration (`masks_recal`), pair verification and a pre-training coverage audit.
 - **Controlled comparison**: `fixed`, `original`, `owrt` and `capacity` methods share the
@@ -76,37 +74,34 @@ training, evaluation and benchmark scripts in your environment.
 
 ```text
 Code/
-├── README.md
-├── README.zh-CN.md
-├── LICENSE
-├── requirements.txt
-├── run_focus.py
-├── run_focus_tinywod.py
-├── run_experiment.py
-├── train_owrt.py
-├── benchmark_owrt.py
-├── test_sds.py
-├── prepare_sds_data.py
-├── prepare_tinywod_data.py
-├── prepare_conf_prior.py
-├── audit_focus_prior.py
-├── incremental_train_new_dataset.py
-├── sds_data_exp.yaml
-├── sds_data_exp_recal.yaml
-├── dataset_baseline.yaml
-├── dataset_exp.yaml
-├── dataset_exp_recal.yaml
-├── ultralytics/
+├── README.md                         English documentation
+├── README.zh-CN.md                   Chinese documentation
+├── LICENSE                           AGPL-3.0 license
+├── requirements.txt                  Python dependencies
+├── result.xlsx                       Comparison results on TinyWOD and SeaDroneSee
+├── run_focus_A.py                    End-to-end SeaDroneSee training entry point
+├── run_experiment.py                 Train / evaluate / benchmark / compare engine
+├── train_owrt.py                     OWRT-DETR baseline training wrapper
+├── benchmark_owrt.py                 Latency and memory benchmark wrapper
+├── test_sds.py                       Validation and test-set inference
+├── prepare_sds_data.py               SeaDroneSee COCO -> YOLO dataset builder
+├── prepare_conf_prior.py             Background-filter txt -> soft prior masks
+├── prepare_owrt_data.py              Airbus / OWRT dataset builder
+├── audit_focus_prior.py              Dataset integrity and prior coverage audit
+├── incremental_train_new_dataset.py  Incremental fine-tuning on a VOC-format dataset
+├── sds_data_exp.yaml                 SeaDroneSee config (raw priors)
+├── sds_data_exp_recal.yaml           SeaDroneSee config (recalibrated priors)
+├── owrt_data.yaml                    OWRT / Airbus dataset config
+├── ultralytics/                      Modified Ultralytics source tree
 │   └── cfg/models/OWRT/
-│       ├── Focus_A.yaml
-│       ├── Focus_A_original.yaml
-│       ├── Focus_A_capacity.yaml
-│       ├── Focus_A_baseline.yaml
-│       ├── Focus_B.yaml
-│       ├── OWRT.yaml
-│       └── OWRT_reference.yaml
-├── video.gif
-└── video/
+│       ├── Focus_A.yaml              FAQC-DETR model configuration
+│       ├── Focus_A_original.yaml     Earlier FAQC-DETR configuration
+│       ├── Focus_A_capacity.yaml     Projection ablation configuration
+│       ├── Focus_A_baseline.yaml     Baseline without prior masks
+│       ├── Focus_B.yaml              Alternative FAQC-DETR configuration
+│       ├── OWRT.yaml                 OWRT baseline network
+│       └── OWRT_reference.yaml       OWRT reference configuration
+└── video.mp4                         Demonstration video (optional)
 ```
 
 Generated directories (not committed):
@@ -115,23 +110,14 @@ Generated directories (not committed):
 - `runs/` — training logs, checkpoints, validation metrics and timing reports.
 - `data/` — default location for external input datasets.
 
-## Demo Video
-
-The complete demonstration video (`video.mp4`) is too large to upload as a single
-file, so it has been split into 15 sequential clips in [`video/`](video/). Play
-`clip_01.mp4` → `clip_15.mp4` in order to watch the full demo. The GIF below is an
-animated preview and plays directly on GitHub:
-
-![Demonstration video preview](video.gif)
-
 ## Requirements
 
 - Python 3.10–3.12 (Python 3.11 recommended)
 - PyTorch >= 2.0.1 and torchvision >= 0.15.2
 - NVIDIA GPU with CUDA is recommended for training; CPU is supported for inference and
   small smoke tests
-- Enough disk space for the prepared dataset views and prior masks (hard links are used
-  where possible; the SeaDroneSee masks alone require roughly 5 GB)
+- About 20 GB of free disk space for the SeaDroneSee dataset view and prior masks
+  (hard links are used where possible)
 
 See `requirements.txt` for the complete Python package list.
 
@@ -206,81 +192,45 @@ Default paths:
 
 Environment variable examples:
 
-```powershell
+```bash
 # Windows PowerShell
 $env:SDS_IMAGE_ROOT = "D:\data\SeaDroneSee"
 $env:SDS_BG_OUT = "D:\data\sds_bg_output"
-```
 
-```bash
 # Linux / macOS
 export SDS_IMAGE_ROOT=/data/SeaDroneSee
 export SDS_BG_OUT=/data/sds_bg_output
 ```
 
-The background-filter text files contain a small header (`# grid_w=...`,
-`# grid_h=...`) followed by rows of `x y d0 d1 margin raw`. Soft prior masks are
-generated automatically by `run_focus.py`. Outputs:
+The prior text files contain a small header (`# grid_w=...`, `# grid_h=...`) followed by
+rows of `x y d0 d1 margin raw`. The soft prior masks are generated automatically by
+`run_focus_A.py`, or manually with:
+
+```bash
+python prepare_sds_data.py
+python prepare_conf_prior.py
+```
+
+Outputs:
 
 - `datasets/sds/` — images, YOLO labels and `manifest.json`
 - `datasets/conf_prior_sds/masks/` — raw soft masks
 - `datasets/conf_prior_sds/masks_recal/` — recalibrated masks
 - `sds_data_exp_recal.yaml` — generated data configuration with relative paths
 
-### TinyWOD (1 class: `target`)
-
-Expected input layout (YOLO format):
+### Airbus Ship / OWRT baseline (1 class)
 
 ```text
-<TINYWOD_ROOT>/
-├── images/
-│   ├── train/*.jpg
-│   ├── val/*.jpg
-│   └── test/*.jpg
-└── labels/
-    ├── train/*.txt
-    ├── val/*.txt
-    └── test/*.txt
-
-<TINYWOD_BG_OUT>/
-├── AS（data）_train/*.txt
-├── AS（data）_val/*.txt
-└── AS（data）_test/*.txt
+<OWRT_ORIGINAL_IMAGES>/{train,val,test}/*.jpg
+<OWRT_RESULTS2_ROOT>/AS（real）_{train,val,test}/*.jpg
+<OWRT_GT_CSV>  (Airbus train_ship_segmentations_v2.csv)
 ```
 
-Default paths:
-
-- `TINYWOD_ROOT` = `<project>/data/TinyWOD`
-- `TINYWOD_BG_OUT` = `<project>/data/tinywod_bg_output`
-
-```powershell
-# Windows PowerShell
-$env:TINYWOD_ROOT = "D:\data\TinyWOD"
-$env:TINYWOD_BG_OUT = "D:\data\tinywod_bg_output"
-```
+Environment variables: `OWRT_ORIGINAL_IMAGES`, `OWRT_RESULTS2_ROOT`, `OWRT_GT_CSV`,
+`OWRT_DATASET_OUT` (default `datasets/owrt`), `OWRT_MASK_COLOR_TOLERANCE` (default `8`).
 
 ```bash
-# Linux / macOS
-export TINYWOD_ROOT=/data/TinyWOD
-export TINYWOD_BG_OUT=/data/tinywod_bg_output
-```
-
-> The `AS（data）_{split}` subdirectory names are produced by the upstream
-> background-filter script and are used only as input folder names for both datasets.
-
-Soft prior masks are generated automatically by `run_focus_tinywod.py`. Outputs:
-
-- `datasets/tinywod/` — images, YOLO labels and `manifest.json`
-- `datasets/conf_prior/masks/` — raw soft masks
-- `datasets/conf_prior/masks_recal/` — recalibrated masks
-- `dataset_exp_recal.yaml` — generated data configuration with relative paths
-
-For manual preparation (the entry scripts do all of the following automatically):
-
-```bash
-python prepare_sds_data.py          # only builds datasets/sds
-python prepare_tinywod_data.py      # only builds datasets/tinywod
-python prepare_conf_prior.py        # builds raw masks into datasets/conf_prior_sds/masks
+python prepare_owrt_data.py
 ```
 
 ## Quick Start
@@ -289,27 +239,18 @@ python prepare_conf_prior.py        # builds raw masks into datasets/conf_prior_
 
 1. Open this `Code` folder as a project.
 2. Select the Python interpreter created in [Installation](#installation).
-3. Set the dataset environment variables (or edit the constants at the top of the
-   entry script).
-4. Choose the entry point for your dataset and click **Run**:
+3. Set the dataset environment variables (or edit the constants at the top of
+   `run_focus_A.py`).
+4. Open `run_focus_A.py` and click **Run**.
 
-| Dataset | Entry point | Config generated |
-|---|---|---|
-| SeaDroneSee | `run_focus.py` | `sds_data_exp_recal.yaml` (5 classes) |
-| TinyWOD | `run_focus_tinywod.py` | `dataset_exp_recal.yaml` (1 class `target`) |
-
-Each script prepares the dataset view, builds and recalibrates the prior masks, writes the
-data YAML, and starts training. Each training run creates a new timestamped directory under
-`runs/`.
-
-> `run_focus.py` is the cleaned version of the original working script
-> `run_focus_A - 副本.py` (SeaDroneSee pipeline).
+The script prepares `datasets/sds`, builds and recalibrates the prior masks, writes
+`sds_data_exp_recal.yaml`, and starts training. Each training run creates a new timestamped
+directory under `runs/`.
 
 ### Run from a terminal
 
 ```bash
-python run_focus.py            # SeaDroneSee
-python run_focus_tinywod.py    # TinyWOD
+python run_focus_A.py
 ```
 
 Useful environment variables:
@@ -317,11 +258,9 @@ Useful environment variables:
 | Variable | Default | Description |
 |---|---|---|
 | `SDS_IMAGE_ROOT` | `data/SeaDroneSee` | SeaDroneSee image/annotation root |
-| `SDS_BG_OUT` | `data/sds_bg_output` | SeaDroneSee background-filter output root |
-| `TINYWOD_ROOT` | `data/TinyWOD` | TinyWOD image/label root |
-| `TINYWOD_BG_OUT` | `data/tinywod_bg_output` | TinyWOD background-filter output root |
+| `SDS_BG_OUT` | `data/sds_bg_output` | Background-filter text output root |
 | `FOCUS_EPOCHS` | `150` | Epochs per run |
-| `FOCUS_REPEATS` | `2` (SeaDroneSee) / `5` (TinyWOD) | Number of sequential runs |
+| `FOCUS_REPEATS` | `2` | Number of sequential runs |
 | `FOCUS_DELAY_HOURS` | `0` | Optional delayed start |
 | `FOCUS_RECAL_MODE` | `floor_pct` | Prior recalibration mode |
 | `FOCUS_RECAL_PCT` | `99.0` | Percentile used for recalibration |
@@ -331,24 +270,17 @@ Useful environment variables:
 ### Audit the dataset and priors
 
 ```bash
-python audit_focus_prior.py --focus-yaml sds_data_exp_recal.yaml --strict   # SeaDroneSee
-python audit_focus_prior.py --focus-yaml dataset_exp_recal.yaml --strict       # TinyWOD
+python audit_focus_prior.py --focus-yaml sds_data_exp_recal.yaml --strict
 ```
 
 Reports image/label/mask completeness, constant masks, prior coverage over all ground-truth
 boxes and small-object boxes, and optional fairness checks against a baseline YAML.
 
-### Train the proposed model
+### Train FAQC-DETR
 
 ```bash
-# SeaDroneSee
 python run_experiment.py --action train --method fixed \
   --data sds_data_exp_recal.yaml --output runs/fixed_seed0 \
-  --epochs 150 --batch 8 --workers 4 --device 0
-
-# TinyWOD
-python run_experiment.py --action train --method fixed \
-  --data dataset_exp_recal.yaml --output runs/fixed_tinywod_seed0 \
   --epochs 150 --batch 8 --workers 4 --device 0
 ```
 
@@ -377,16 +309,9 @@ predictions to `runs/sds_test/predict/labels/*.txt`.
 ### Compare methods
 
 ```bash
-# SeaDroneSee
 python run_experiment.py --action compare \
   --data sds_data_exp_recal.yaml \
   --output runs/compare_v1 \
-  --device 0 --epochs 150 --seeds 0 1 2 3 4 --resize stretch
-
-# TinyWOD
-python run_experiment.py --action compare \
-  --data dataset_exp_recal.yaml \
-  --output runs/compare_tinywod_v1 \
   --device 0 --epochs 150 --seeds 0 1 2 3 4 --resize stretch
 ```
 
@@ -405,15 +330,8 @@ python benchmark_owrt.py --method fixed \
 
 ### Train the OWRT-DETR baseline
 
-Use the same data YAML as the proposed model (mask fields are ignored for the `owrt`
-method):
-
 ```bash
-# SeaDroneSee
-python train_owrt.py --data sds_data_exp_recal.yaml --output runs/owrt_seed0 --epochs 150 --device 0
-
-# TinyWOD
-python train_owrt.py --data dataset_exp_recal.yaml --output runs/owrt_tinywod_seed0 --epochs 150 --device 0
+python train_owrt.py --data owrt_data.yaml --output runs/owrt_seed0 --epochs 150 --device 0
 ```
 
 ### Incremental fine-tuning on a VOC-format dataset
@@ -462,12 +380,12 @@ Copilot Chat, PyCharm AI Assistant, etc.) that has access to this repository. It
 assistant to configure the environment, locate the data and run the project end to end.
 
 ```text
-You are helping me set up and run the RT-DETR foreground-prior repository in this folder.
+You are helping me set up and run the FAQC-DETR repository in this folder.
 Follow the steps below carefully and report every command, result and error.
 
 1. Inspect the repository first:
-   - Read README.md, requirements.txt, run_focus.py, run_focus_tinywod.py,
-     run_experiment.py and ultralytics/cfg/models/OWRT/Focus_A.yaml.
+   - Read README.md, requirements.txt, run_focus_A.py, run_experiment.py and
+     ultralytics/cfg/models/OWRT/Focus_A.yaml.
    - Do not modify model code, YAML model definitions or existing results unless I ask.
 
 2. Check the system:
@@ -487,47 +405,33 @@ Follow the steps below carefully and report every command, result and error.
        python -c "import torch, torchvision, cv2, yaml, timm; print(torch.__version__, torch.cuda.is_available())"
        python -c "from ultralytics import RTDETR; print('ultralytics import OK')"
 
-4. Choose the dataset and locate its files:
-   - Ask me which dataset to use: SeaDroneSee or TinyWOD (or run both sequentially).
-   - SeaDroneSee expects:
-       SDS_IMAGE_ROOT containing annotations/instances_train.json,
-         annotations/instances_val.json and images/{train,val,test};
-       SDS_BG_OUT containing AS（data）_{train,val,test}/*.txt.
-     Defaults: ./data/SeaDroneSee and ./data/sds_bg_output.
-   - TinyWOD expects:
-       TINYWOD_ROOT containing images/{train,val,test} and labels/{train,val,test};
-       TINYWOD_BG_OUT containing AS（data）_{train,val,test}/*.txt.
-     Defaults: ./data/TinyWOD and ./data/tinywod_bg_output.
+4. Locate the dataset:
+   - SeaDroneSee expects SDS_IMAGE_ROOT (containing annotations/instances_train.json,
+     annotations/instances_val.json and images/{train,val,test}) and SDS_BG_OUT
+     (containing AS（data）_{train,val,test}/*.txt).
+   - Default locations are ./data/SeaDroneSee and ./data/sds_bg_output.
    - Check whether the environment variables are set or the default directories exist.
      If the data is missing, ask me for the correct paths instead of creating fake data.
-   - Set the corresponding environment variables for the current shell session.
-   - The AS（data）_{split} folder names are only the output naming used by the upstream
-     background-filter script; they are not a separate dataset.
+   - Set SDS_IMAGE_ROOT and SDS_BG_OUT for the current shell session.
 
 5. Prepare and verify data:
-   - SeaDroneSee:
-       python -c "import run_focus; run_focus.prepare_data()"
+   - Prepare datasets/sds, build and recalibrate the prior masks, and write
+     sds_data_exp_recal.yaml with:
+       python -c "import run_focus_A; run_focus_A.prepare_data()"
+   - Run the audit:
        python audit_focus_prior.py --focus-yaml sds_data_exp_recal.yaml --strict
-   - TinyWOD:
-       python -c "import run_focus_tinywod; run_focus_tinywod.prepare_data()"
-       python audit_focus_prior.py --focus-yaml dataset_exp_recal.yaml --strict
-   - Report any missing images, labels or masks.
+     Report any missing images, labels or masks.
 
 6. Smoke test (only if data is available):
    - Run a 1-epoch, small-batch training smoke test with a fresh output directory:
-       SeaDroneSee:
-         python run_experiment.py --action train --method fixed --data sds_data_exp_recal.yaml --output runs/smoke_fixed --epochs 1 --batch 2 --workers 0 --device 0
-       TinyWOD:
-         python run_experiment.py --action train --method fixed --data dataset_exp_recal.yaml --output runs/smoke_fixed_tinywod --epochs 1 --batch 2 --workers 0 --device 0
+       python run_experiment.py --action train --method fixed --data sds_data_exp_recal.yaml --output runs/smoke_fixed --epochs 1 --batch 2 --workers 0 --device 0
      Use --device cpu if no GPU is available. If the run fails, diagnose the error and
      propose a fix; do not delete logs.
 
 7. Full run:
-   - If the smoke test passes, run the full training entry for the chosen dataset:
-       SeaDroneSee: python run_focus.py
-       TinyWOD:     python run_focus_tinywod.py
+   - If the smoke test passes, run the full training command:
+       python run_focus_A.py
      (or the run_experiment.py command documented in README.md with my chosen epochs).
-   - Set FOCUS_EPOCHS and FOCUS_REPEATS first if I want a different budget.
    - After training, run validation/evaluation and benchmark commands from README.md.
 
 8. Final report:
@@ -540,11 +444,8 @@ A Chinese version of this prompt is available in [README.zh-CN.md](README.zh-CN.
 
 ## Citation
 
-This repository is modified from **OWRT-DETR**. Please cite the original OWRT-DETR paper
-when using this code or the OWRT-DETR baseline. If you use the SeaDroneSee or TinyWOD
-benchmarks, please also cite the corresponding dataset papers.
-
-### OWRT-DETR (base repository)
+This repository is modified from **OWRT-DETR**. Please cite the original paper when using
+this code or the OWRT-DETR baseline:
 
 ```bibtex
 @ARTICLE{ma2025owrtdetr,
@@ -561,38 +462,6 @@ benchmarks, please also cite the corresponding dataset papers.
 - Paper DOI: [10.1109/TGRS.2025.3560928](https://doi.org/10.1109/TGRS.2025.3560928)
 - Original repository: <https://github.com/mshauima/OWRT-DETR>
 
-### SeaDronesSee dataset
-
-```bibtex
-@inproceedings{varga2022seadronessee,
-  author    = {Varga, Leon Amadeus and Kiefer, Benjamin and Messmer, Martin and Zell, Andreas},
-  title     = {SeaDronesSee: A Maritime Benchmark for Detecting Humans in Open Water},
-  booktitle = {Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
-  year      = {2022},
-  pages     = {2260--2270}
-}
-```
-
-L. A. Varga, B. Kiefer, M. Messmer et al., "SeaDronesSee: A maritime benchmark for
-detecting humans in open water," in *Proc. IEEE/CVF Winter Conf. Appl. Comput. Vis.*, 2022,
-pp. 2260–2270.
-
-### TinyWOD dataset
-
-```bibtex
-@misc{xu2026tinywod,
-  author        = {Xu, H. and Hou, C. and Wei, H. and others},
-  title         = {A Tiny Object Detection Dataset for High-Altitude Open-Water Search and Rescue},
-  year          = {2026},
-  eprint        = {2611.22825},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.CV}
-}
-```
-
-H. Xu, C. Hou, H. Wei et al., "A tiny object detection dataset for high-altitude open-water
-search and rescue," *arXiv preprint* arXiv:2611.22825, 2026.
-
 If you build on this modified repository, please also reference the derivative work and
 cite the OWRT-DETR paper above.
 
@@ -608,4 +477,4 @@ This project is distributed under the **GNU Affero General Public License v3.0
   recipe.
 - [Ultralytics](https://github.com/ultralytics/ultralytics) for the RT-DETR implementation
   and training framework.
-- The SeaDroneSee and TinyWOD dataset communities for providing the benchmarks.
+- The SeaDroneSee and Airbus Ship dataset communities.
