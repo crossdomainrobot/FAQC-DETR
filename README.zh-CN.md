@@ -28,6 +28,7 @@
 - [快速开始](#快速开始)
 - [训练与评估](#训练与评估)
 - [配置说明](#配置说明)
+- [AI 辅助配置与运行](#ai-辅助配置与运行)
 - [引用](#引用)
 - [许可证](#许可证)
 - [致谢](#致谢)
@@ -360,6 +361,71 @@ python incremental_train_new_dataset.py
 | `fgn_enabled` | `false` | 前景引导 neck 门控 |
 | `decoder_value_projection` | `independent` | decoder value 投影方式：`independent` 或 `shared` |
 | `box_precision_fp32` | `true` | 是否使用 FP32 计算框回归几何量 |
+
+## AI 辅助配置与运行
+
+可将下方提示词直接复制给能够访问本仓库的 AI 编程助手（Claude Code、Cursor、GitHub
+Copilot Chat、PyCharm AI Assistant 等），让助手自动完成环境配置、数据定位和运行验证。
+
+```text
+请协助我在当前文件夹中配置并运行这个 FAQC-DETR 仓库。请严格按下面步骤执行，
+并如实报告每条命令、输出结果和错误信息。
+
+1. 先检查仓库：
+   - 阅读 README.zh-CN.md、requirements.txt、run_focus.py、run_experiment.py 以及
+     ultralytics/cfg/models/OWRT/Focus_A.yaml。
+   - 除我明确要求外，不要修改模型代码、YAML 模型定义或已有实验结果。
+
+2. 检查系统环境：
+   - 报告操作系统、Python 版本（优先 3.10-3.12）、可用磁盘空间，以及 nvidia-smi 和
+     CUDA 是否可用。
+   - 如果缺少 Python 或版本过低，告诉我安装方法；不要擅自下载大型文件。
+
+3. 配置 Python 环境：
+   - 在仓库根目录创建名为 .venv 的虚拟环境并激活。
+   - 先安装 PyTorch：
+       * 如果有可用 CUDA，请从 https://download.pytorch.org/whl/ 选择匹配的 cuXX 版本
+         安装 torch 和 torchvision；
+       * 否则安装 CPU 版本。
+   - 执行：pip install -r requirements.txt
+   - 验证：
+       python -c "import torch, torchvision, cv2, yaml, timm; print(torch.__version__, torch.cuda.is_available())"
+       python -c "from ultralytics import RTDETR; print('ultralytics import OK')"
+
+4. 定位数据集：
+   - SeaDroneSee 需要 SDS_IMAGE_ROOT（包含 annotations/instances_train.json、
+     annotations/instances_val.json 和 images/{train,val,test}）以及 SDS_BG_OUT
+     （包含 AS（data）_{train,val,test}/*.txt）。
+   - 默认位置为 ./data/SeaDroneSee 和 ./data/sds_bg_output。
+   - 检查环境变量或默认目录是否存在；如果数据缺失，请询问我正确的数据路径，不要生成
+     伪造数据。
+   - 在当前终端会话中设置 SDS_IMAGE_ROOT 和 SDS_BG_OUT。
+
+5. 准备并检查数据：
+   - 先执行数据准备（构造 datasets/sds、生成掩码、重标定并写出
+     sds_data_exp_recal.yaml）：
+       python -c "import run_focus; run_focus.prepare_data()"
+   - 执行审计：
+       python audit_focus_prior.py --focus-yaml sds_data_exp_recal.yaml --strict
+     报告任何缺失图像、标签或掩码。
+
+6. 冒烟测试（仅在数据可用时）：
+   - 使用全新的输出目录执行 1 轮小批量训练：
+       python run_experiment.py --action train --method fixed --data sds_data_exp_recal.yaml --output runs/smoke_fixed --epochs 1 --batch 2 --workers 0 --device 0
+     没有 GPU 时把 --device 改为 cpu。若失败，请分析报错并给出修复方案，不要删除日志。
+
+7. 完整运行：
+   - 冒烟测试通过后，执行完整训练：
+       python run_focus.py
+     （或按 README.zh-CN.md 中 run_experiment.py 的命令并指定我需要的轮数。）
+   - 训练完成后，按 README.zh-CN.md 执行验证/评估与基准测试。
+
+8. 最终报告：
+   - 汇总环境信息、数据路径、实际执行的命令、输出目录、验证指标（mAP50-95、mAP50、
+     mAP50-95-small）、计时结果以及未解决的问题。没有看到命令输出时不要编造指标或声称成功。
+```
+
+英文版提示词见 [README.md](README.md)。
 
 ## 引用
 

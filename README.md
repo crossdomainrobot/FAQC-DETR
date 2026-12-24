@@ -31,6 +31,7 @@ two datasets are stored in [`result.xlsx`](result.xlsx).
 - [Quick start](#quick-start)
 - [Training and evaluation](#training-and-evaluation)
 - [Configuration](#configuration)
+- [AI-Assisted Setup and Execution](#ai-assisted-setup-and-execution)
 - [Citation](#citation)
 - [License](#license)
 - [Acknowledgements](#acknowledgements)
@@ -371,6 +372,76 @@ Main options in `ultralytics/cfg/models/OWRT/Focus_A.yaml`:
 | `fgn_enabled` | `false` | Foreground-guided neck gates |
 | `decoder_value_projection` | `independent` | Decoder value projection: `independent` or `shared` |
 | `box_precision_fp32` | `true` | Compute box regression geometry in FP32 |
+
+## AI-Assisted Setup and Execution
+
+You can copy the prompt below into an AI coding assistant (Claude Code, Cursor, GitHub
+Copilot Chat, PyCharm AI Assistant, etc.) that has access to this repository. It guides the
+assistant to configure the environment, locate the data and run the project end to end.
+
+```text
+You are helping me set up and run the FAQC-DETR repository in this folder.
+Follow the steps below carefully and report every command, result and error.
+
+1. Inspect the repository first:
+   - Read README.md, requirements.txt, run_focus.py, run_experiment.py and
+     ultralytics/cfg/models/OWRT/Focus_A.yaml.
+   - Do not modify model code, YAML model definitions or existing results unless I ask.
+
+2. Check the system:
+   - Report the OS, Python version (prefer 3.10-3.12), available disk space, and whether
+     nvidia-smi and CUDA are available.
+   - If Python is missing or too old, tell me how to install it; do not silently download
+     large files.
+
+3. Configure the Python environment:
+   - Create a virtual environment named .venv in the repository root.
+   - Activate it and install PyTorch first:
+       * If CUDA is available, install a matching torch/torchvision build from
+         https://download.pytorch.org/whl/ (choose the correct cuXX wheel).
+       * Otherwise install the CPU build.
+   - Install the remaining dependencies with: pip install -r requirements.txt
+   - Verify with:
+       python -c "import torch, torchvision, cv2, yaml, timm; print(torch.__version__, torch.cuda.is_available())"
+       python -c "from ultralytics import RTDETR; print('ultralytics import OK')"
+
+4. Locate the dataset:
+   - SeaDroneSee expects SDS_IMAGE_ROOT (containing annotations/instances_train.json,
+     annotations/instances_val.json and images/{train,val,test}) and SDS_BG_OUT
+     (containing AS（data）_{train,val,test}/*.txt).
+   - Default locations are ./data/SeaDroneSee and ./data/sds_bg_output.
+   - Check whether the environment variables are set or the default directories exist.
+     If the data is missing, ask me for the correct paths instead of creating fake data.
+   - Set SDS_IMAGE_ROOT and SDS_BG_OUT for the current shell session.
+
+5. Prepare and verify data:
+   - Prepare datasets/sds, build and recalibrate the prior masks, and write
+     sds_data_exp_recal.yaml with:
+       python -c "import run_focus; run_focus.prepare_data()"
+   - Run the audit:
+       python audit_focus_prior.py --focus-yaml sds_data_exp_recal.yaml --strict
+     Report any missing images, labels or masks.
+
+6. Smoke test (only if data is available):
+   - Run a 1-epoch, small-batch training smoke test with a fresh output directory:
+       python run_experiment.py --action train --method fixed --data sds_data_exp_recal.yaml --output runs/smoke_fixed --epochs 1 --batch 2 --workers 0 --device 0
+     Use --device cpu if no GPU is available. If the run fails, diagnose the error and
+     propose a fix; do not delete logs.
+
+7. Full run:
+   - If the smoke test passes, run the full training command:
+       python run_focus.py
+     (or the run_experiment.py command documented in README.md with my chosen epochs).
+   - After training, run validation/evaluation and benchmark commands from README.md.
+
+8. Final report:
+   - Summarize the environment, dataset paths, exact commands executed, output directories,
+     validation metrics (mAP50-95, mAP50, mAP50-95-small), timing results and any
+     unresolved issues. Never fabricate metrics or claim success without observing
+     command output.
+```
+
+A Chinese version of this prompt is available in [README.zh-CN.md](README.zh-CN.md).
 
 ## Citation
 
